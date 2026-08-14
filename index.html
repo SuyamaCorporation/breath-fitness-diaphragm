@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>腹式呼吸 フィットネス ガイド</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  @keyframes breatheIn {
+    0% { transform: scale(1); opacity: 0.6; }
+    100% { transform: scale(1.5); opacity: 1; }
+  }
+  @keyframes breatheOut {
+    0% { transform: scale(1.5); opacity: 1; }
+    100% { transform: scale(1); opacity: 0.6; }
+  }
+  @keyframes hold {
+    0%, 100% { transform: scale(1.5); opacity: 1; }
+  }
+  @keyframes holdSmall {
+    0%, 100% { transform: scale(1); opacity: 0.6; }
+  }
+  .breathe-in { animation: breatheIn linear forwards; }
+  .breathe-out { animation: breatheOut linear forwards; }
+  .hold-big { animation: hold linear infinite; }
+  .hold-small { animation: holdSmall linear infinite; }
+  .ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 2px solid rgba(99, 179, 237, 0.4);
+  }
+  .progress-ring {
+    transition: stroke-dashoffset 0.1s linear;
+    transform: rotate(-90deg);
+    transform-origin: 50% 50%;
+  }
+</style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-teal-50 min-h-screen">
+
+<div class="max-w-2xl mx-auto px-4 py-8">
+  <h1 class="text-3xl font-bold text-center text-teal-700 mb-2">腹式呼吸 フィットネス ガイド</h1>
+  <p class="text-center text-gray-500 mb-8">横隔膜強化・呼吸法インタラクティブトレーナー</p>
+
+  <!-- タブ -->
+  <div class="flex border-b mb-8">
+    <button onclick="showTab('timer')" id="tab-timer" class="px-6 py-3 font-semibold text-teal-600 border-b-2 border-teal-500">呼吸タイマー</button>
+    <button onclick="showTab('exercises')" id="tab-exercises" class="px-6 py-3 text-gray-500 hover:text-teal-600">エクササイズ</button>
+    <button onclick="showTab('progress')" id="tab-progress" class="px-6 py-3 text-gray-500 hover:text-teal-600">進捗記録</button>
+  </div>
+
+  <!-- 呼吸タイマータブ -->
+  <div id="tab-timer-content">
+    <div class="flex gap-4 mb-6 justify-center flex-wrap">
+      <button onclick="selectMethod('box')" id="btn-box" class="px-5 py-2 rounded-full bg-teal-500 text-white font-semibold shadow">Box Breathing 4-4-4-4</button>
+      <button onclick="selectMethod('478')" id="btn-478" class="px-5 py-2 rounded-full bg-gray-200 text-gray-700 font-semibold">4-7-8法</button>
+      <button onclick="selectMethod('abdominal')" id="btn-abdominal" class="px-5 py-2 rounded-full bg-gray-200 text-gray-700 font-semibold">腹式基本（4-8）</button>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-lg p-8 mb-6">
+      <div class="text-center mb-6">
+        <p id="method-desc" class="text-gray-600 mb-2">4秒吸って・4秒止めて・4秒吐いて・4秒止める。ストレス解消に最適。</p>
+      </div>
+
+      <!-- アニメーション円 -->
+      <div class="flex justify-center items-center mb-8" style="height:220px;">
+        <div class="relative flex items-center justify-center" style="width:200px;height:200px;">
+          <svg width="200" height="200" class="absolute top-0 left-0">
+            <circle cx="100" cy="100" r="90" fill="none" stroke="#e2e8f0" stroke-width="8"/>
+            <circle id="progress-ring" cx="100" cy="100" r="90" fill="none" stroke="#38b2ac" stroke-width="8"
+              stroke-dasharray="565" stroke-dashoffset="565" class="progress-ring"/>
+          </svg>
+          <div id="breath-circle" class="rounded-full bg-gradient-to-br from-teal-300 to-blue-400 flex items-center justify-center shadow-lg"
+            style="width:120px;height:120px;transition:all 0.1s linear;">
+            <span id="breath-count" class="text-4xl font-bold text-white">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-center mb-6">
+        <p id="phase-label" class="text-2xl font-bold text-teal-600 mb-1">準備完了</p>
+        <p id="phase-sub" class="text-gray-400">スタートボタンを押してください</p>
+      </div>
+
+      <div class="flex justify-center gap-4">
+        <button id="start-btn" onclick="toggleTimer()" class="px-8 py-3 bg-teal-500 hover:bg-teal-600 text-white font-bold rounded-full shadow-lg text-lg transition">
+          スタート
+        </button>
+        <button onclick="resetTimer()" class="px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-full">
+          リセット
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow p-4 text-center">
+      <p class="text-gray-500 text-sm mb-1">本日のセッション</p>
+      <p class="text-3xl font-bold text-teal-600"><span id="today-cycles">0</span> サイクル完了</p>
+    </div>
+  </div>
+
+  <!-- エクササイズタブ -->
+  <div id="tab-exercises-content" class="hidden">
+    <h2 class="text-xl font-bold text-gray-700 mb-4">横隔膜強化エクササイズ 5種</h2>
+    <div id="exercises-list" class="space-y-4"></div>
+  </div>
+
+  <!-- 進捗記録タブ -->
+  <div id="tab-progress-content" class="hidden">
+    <div class="bg-white rounded-2xl shadow p-6 mb-6">
+      <h2 class="text-xl font-bold text-gray-700 mb-4">練習進捗記録</h2>
+      <div id="progress-chart" class="space-y-3"></div>
+    </div>
+    <button onclick="clearProgress()" class="text-sm text-red-400 hover:text-red-600 underline">記録をリセット</button>
+  </div>
+</div>
+
+<script>
+function escapeHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+const methods = {
+  box: { name: 'Box Breathing', phases: [
+    {label:'吸う',duration:4,action:'in'},
+    {label:'止める',duration:4,action:'hold-big'},
+    {label:'吐く',duration:4,action:'out'},
+    {label:'止める',duration:4,action:'hold-small'}
+  ], desc:'4秒吸って・4秒止めて・4秒吐いて・4秒止める。ストレス解消に最適。' },
+  '478': { name: '4-7-8法', phases: [
+    {label:'吸う',duration:4,action:'in'},
+    {label:'止める',duration:7,action:'hold-big'},
+    {label:'吐く',duration:8,action:'out'}
+  ], desc:'4秒吸って・7秒止めて・8秒かけてゆっくり吐く。睡眠導入に効果的。' },
+  abdominal: { name: '腹式基本', phases: [
+    {label:'吸う（お腹を膨らませる）',duration:4,action:'in'},
+    {label:'吐く（お腹をへこませる）',duration:8,action:'out'}
+  ], desc:'4秒かけてお腹を膨らませながら吸い、8秒かけてゆっくり吐く基本法。' }
+};
+
+const exercises = [
+  { name: '①ワニのポーズ呼吸', desc: '仰向けに寝てお腹に手を置き、吸うときお腹を山のように膨らませる。10回×3セット。', time: '5分', color: 'teal' },
+  { name: '②椅子座位腹式呼吸', desc: '椅子に座り背筋を伸ばして、鼻から4秒吸ってお腹を膨らませ、口から8秒かけて吐く。15回×2セット。', time: '5分', color: 'blue' },
+  { name: '③横隔膜ストレッチ（両腕上げ）', desc: '立位で両腕を頭上に伸ばし、大きく息を吸いながらわき腹を引き伸ばす。左右各10秒保持×3回。', time: '3分', color: 'indigo' },
+  { name: '④抵抗呼吸（ペットボトル法）', desc: '細い口のペットボトルから吐くように口をすぼめ、負荷をかけながら呼気を鍛える。1回10秒×10回。', time: '3分', color: 'purple' },
+  { name: '⑤4ポイント腹式（四つ這い）', desc: '四つ這いになり、重力に逆らってお腹を引き上げながら吸い、下ろしながら吐く。10回×3セット。', time: '5分', color: 'green' }
+];
+
+let currentMethod = 'box';
+let timer = null;
+let running = false;
+let phaseIdx = 0;
+let secondsLeft = 0;
+let totalPhaseSeconds = 0;
+let cycles = 0;
+
+function selectMethod(m) {
+  currentMethod = m;
+  resetTimer();
+  document.querySelectorAll('[id^=btn-]').forEach(b => b.className = 'px-5 py-2 rounded-full bg-gray-200 text-gray-700 font-semibold');
+  document.getElementById('btn-'+m).className = 'px-5 py-2 rounded-full bg-teal-500 text-white font-semibold shadow';
+  document.getElementById('method-desc').textContent = methods[m].desc;
+}
+
+function toggleTimer() {
+  if (running) { pauseTimer(); }
+  else { startTimer(); }
+}
+
+function startTimer() {
+  running = true;
+  document.getElementById('start-btn').textContent = '一時停止';
+  if (secondsLeft === 0) {
+    phaseIdx = 0;
+    secondsLeft = methods[currentMethod].phases[0].duration;
+    totalPhaseSeconds = methods[currentMethod].phases[0].duration;
+  }
+  runTick();
+}
+
+function pauseTimer() {
+  running = false;
+  clearTimeout(timer);
+  document.getElementById('start-btn').textContent = 'スタート';
+}
+
+function resetTimer() {
+  pauseTimer();
+  phaseIdx = 0;
+  secondsLeft = 0;
+  document.getElementById('breath-count').textContent = '0';
+  document.getElementById('phase-label').textContent = '準備完了';
+  document.getElementById('phase-sub').textContent = 'スタートボタンを押してください';
+  document.getElementById('progress-ring').style.strokeDashoffset = '565';
+  setCircleScale(1, false);
+}
+
+function runTick() {
+  if (!running) return;
+  const phase = methods[currentMethod].phases[phaseIdx];
+  const progress = (totalPhaseSeconds - secondsLeft) / totalPhaseSeconds;
+  const offset = 565 - 565 * progress;
+  document.getElementById('progress-ring').style.strokeDashoffset = offset;
+  document.getElementById('breath-count').textContent = secondsLeft;
+  document.getElementById('phase-label').textContent = phase.label;
+
+  const phaseNames = { in:'吸気中', out:'呼気中', 'hold-big':'息止め（膨らみ）', 'hold-small':'息止め（縮み）' };
+  document.getElementById('phase-sub').textContent = phaseNames[phase.action] || '';
+
+  const t = totalPhaseSeconds > 0 ? progress : 0;
+  if (phase.action === 'in') {
+    const s = 120 + 60 * t;
+    setCircleScale(s, true);
+  } else if (phase.action === 'out') {
+    const s = 180 - 60 * t;
+    setCircleScale(s, false);
+  }
+
+  secondsLeft--;
+  if (secondsLeft < 0) {
+    phaseIdx = (phaseIdx + 1) % methods[currentMethod].phases.length;
+    if (phaseIdx === 0) {
+      cycles++;
+      document.getElementById('today-cycles').textContent = cycles;
+      saveCycle();
+    }
+    secondsLeft = methods[currentMethod].phases[phaseIdx].duration;
+    totalPhaseSeconds = secondsLeft;
+  }
+  timer = setTimeout(runTick, 1000);
+}
+
+function setCircleScale(size, growing) {
+  const el = document.getElementById('breath-circle');
+  el.style.width = size + 'px';
+  el.style.height = size + 'px';
+  el.style.background = growing
+    ? 'linear-gradient(135deg, #81e6d9, #63b3ed)'
+    : 'linear-gradient(135deg, #4299e1, #38b2ac)';
+}
+
+function showTab(tab) {
+  ['timer','exercises','progress'].forEach(t => {
+    document.getElementById('tab-'+t+'-content').classList.add('hidden');
+    document.getElementById('tab-'+t).className = 'px-6 py-3 text-gray-500 hover:text-teal-600';
+  });
+  document.getElementById('tab-'+tab+'-content').classList.remove('hidden');
+  document.getElementById('tab-'+tab).className = 'px-6 py-3 font-semibold text-teal-600 border-b-2 border-teal-500';
+  if (tab === 'exercises') renderExercises();
+  if (tab === 'progress') renderProgress();
+}
+
+function renderExercises() {
+  const colors = { teal:'bg-teal-50 border-teal-200', blue:'bg-blue-50 border-blue-200',
+    indigo:'bg-indigo-50 border-indigo-200', purple:'bg-purple-50 border-purple-200', green:'bg-green-50 border-green-200' };
+  const el = document.getElementById('exercises-list');
+  el.innerHTML = exercises.map(ex => `
+    <div class="rounded-xl border p-5 ${colors[ex.color]}">
+      <div class="flex justify-between items-start mb-2">
+        <h3 class="font-bold text-gray-700 text-lg">${escapeHtml(ex.name)}</h3>
+        <span class="text-xs bg-white border rounded-full px-3 py-1 text-gray-500">${escapeHtml(ex.time)}</span>
+      </div>
+      <p class="text-gray-600 text-sm">${escapeHtml(ex.desc)}</p>
+    </div>
+  `).join('');
+}
+
+function saveCycle() {
+  const today = new Date().toISOString().slice(0,10);
+  const data = JSON.parse(localStorage.getItem('breath-progress') || '{}');
+  data[today] = (data[today] || 0) + 1;
+  localStorage.setItem('breath-progress', JSON.stringify(data));
+}
+
+function renderProgress() {
+  const data = JSON.parse(localStorage.getItem('breath-progress') || '{}');
+  const keys = Object.keys(data).sort().slice(-14);
+  const el = document.getElementById('progress-chart');
+  if (keys.length === 0) {
+    el.innerHTML = '<p class="text-gray-400 text-center py-8">まだ記録がありません。呼吸タイマーで練習しましょう！</p>';
+    return;
+  }
+  const max = Math.max(...keys.map(k => data[k]), 1);
+  el.innerHTML = keys.map(k => `
+    <div class="flex items-center gap-3">
+      <span class="text-sm text-gray-500 w-24 shrink-0">${escapeHtml(k)}</span>
+      <div class="flex-1 bg-gray-100 rounded-full h-6 relative">
+        <div class="bg-teal-400 h-6 rounded-full flex items-center justify-end pr-2 transition-all" style="width:${Math.max(8, (data[k]/max)*100)}%">
+          <span class="text-xs text-white font-bold">${escapeHtml(String(data[k]))}</span>
+        </div>
+      </div>
+      <span class="text-sm text-gray-600 w-12 text-right">${escapeHtml(String(data[k]))}回</span>
+    </div>
+  `).join('');
+}
+
+function clearProgress() {
+  if (confirm('記録をリセットしますか？')) {
+    localStorage.removeItem('breath-progress');
+    renderProgress();
+  }
+}
+
+// Init
+document.getElementById('method-desc').textContent = methods[currentMethod].desc;
+renderExercises();
+
+// Load today cycles
+const today = new Date().toISOString().slice(0,10);
+const d = JSON.parse(localStorage.getItem('breath-progress') || '{}');
+cycles = d[today] || 0;
+document.getElementById('today-cycles').textContent = cycles;
+</script>
+</body>
+</html>
